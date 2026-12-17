@@ -25,9 +25,7 @@ pub enum ReplayError {
     #[error("expected event sequence {expected}, found {actual}")]
     SequenceMismatch { expected: u64, actual: u64 },
 
-    #[error(
-        "logical time regressed at event {sequence}: previous={previous}, actual={actual}"
-    )]
+    #[error("logical time regressed at event {sequence}: previous={previous}, actual={actual}")]
     LogicalTimeRegression {
         sequence: u64,
         previous: u64,
@@ -35,16 +33,10 @@ pub enum ReplayError {
     },
 
     #[error("event {sequence} has an invalid kind: {reason}")]
-    InvalidEventKind {
-        sequence: u64,
-        reason: &'static str,
-    },
+    InvalidEventKind { sequence: u64, reason: &'static str },
 
     #[error("event {sequence} has invalid causal parents: {reason}")]
-    InvalidParents {
-        sequence: u64,
-        reason: &'static str,
-    },
+    InvalidParents { sequence: u64, reason: &'static str },
 
     #[error("previous-event hash does not match at event {sequence}")]
     PreviousHashMismatch { sequence: u64 },

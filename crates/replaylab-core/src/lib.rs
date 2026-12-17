@@ -18,7 +18,7 @@ mod tests {
 
     use serde_json::json;
 
-    use crate::{ReplayError, ReplayLog, Recorder};
+    use crate::{Recorder, ReplayError, ReplayLog};
 
     #[test]
     fn records_and_verifies_a_hash_chain() {

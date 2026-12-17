@@ -43,9 +43,7 @@ impl<W: Write> Recorder<W> {
             return Err(ReplayError::RecorderPoisoned);
         }
 
-        let sequence = self
-            .next_sequence
-            .ok_or(ReplayError::SequenceExhausted)?;
+        let sequence = self.next_sequence.ok_or(ReplayError::SequenceExhausted)?;
 
         if let Some(previous) = self.last_logical_time {
             if logical_time < previous {
@@ -70,8 +68,7 @@ impl<W: Write> Recorder<W> {
         event.validate_shape()?;
         event.hash = event.calculate_hash()?;
 
-        let mut encoded =
-            serde_json::to_vec(&event).map_err(ReplayError::Serialization)?;
+        let mut encoded = serde_json::to_vec(&event).map_err(ReplayError::Serialization)?;
         encoded.push(b'\n');
 
         if let Err(source) = self.writer.write_all(&encoded) {
