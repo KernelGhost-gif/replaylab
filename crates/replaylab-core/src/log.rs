@@ -53,10 +53,10 @@ impl ReplayLog {
         Self::verify_suffix(events, 0, None, None)
     }
 
-    pub(crate) fn verify_suffix(
-        events: &[Event],
+    pub(crate) fn verify_suffix<'a>(
+        events: &'a [Event],
         first_sequence: u64,
-        mut previous_hash: Option<&str>,
+        mut previous_hash: Option<&'a str>,
         mut previous_logical_time: Option<u64>,
     ) -> Result<()> {
         for (index, event) in events.iter().enumerate() {
