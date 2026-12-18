@@ -33,5 +33,25 @@ jobs:
       - name: Run tests
         run: cargo test --workspace --all-targets
 
+      - name: Exercise CLI checkpoint and branch flow
+        shell: bash
+        run: |
+          demo="$RUNNER_TEMP/replaylab-demo.rpl"
+          checkpoint="$RUNNER_TEMP/replaylab-checkpoint.json"
+          branch="$RUNNER_TEMP/replaylab-branch.rpl"
+
+          cargo run --quiet -p replaylab-cli -- demo --output "$demo"
+          verified="$(cargo run --quiet -p replaylab-cli -- verify "$demo")"
+          test "$verified" = "valid: 2 event(s), format version 1"
+
+          replayed="$(cargo run --quiet -p replaylab-cli -- replay "$demo")"
+          test "$replayed" = "replayed 2 event(s); final counter value = 5"
+
+          cargo run --quiet -p replaylab-cli -- checkpoint "$demo" --sequence 0 --output "$checkpoint"
+          cargo run --quiet -p replaylab-cli -- branch-demo --checkpoint "$checkpoint" --output "$branch"
+
+          branch_replayed="$(cargo run --quiet -p replaylab-cli -- replay-branch --checkpoint "$checkpoint" "$branch")"
+          test "$branch_replayed" = "replayed 1 branch event(s) from checkpoint 0; final counter value = 10"
+
       - name: Build release binaries
         run: cargo build --workspace --release
