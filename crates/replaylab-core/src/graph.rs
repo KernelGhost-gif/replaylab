@@ -198,7 +198,10 @@ impl CausalGraph {
         if !self.nodes.contains_key(&ancestor) {
             return Err(ReplayError::UnknownCausalNode { sequence: ancestor });
         }
-        Ok(self.ancestors_of(descendant)?.binary_search(&ancestor).is_ok())
+        Ok(self
+            .ancestors_of(descendant)?
+            .binary_search(&ancestor)
+            .is_ok())
     }
 
     /// Returns a shortest directed path from an ancestor to a descendant.

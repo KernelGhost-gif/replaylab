@@ -29,13 +29,9 @@ enum Command {
         output: PathBuf,
     },
     /// Validates every record and the complete event hash chain.
-    Verify {
-        path: PathBuf,
-    },
+    Verify { path: PathBuf },
     /// Replays the demonstration counter event schema.
-    Replay {
-        path: PathBuf,
-    },
+    Replay { path: PathBuf },
     /// Replays through an event and saves the resulting counter state.
     Checkpoint {
         path: PathBuf,
@@ -89,10 +85,7 @@ enum Command {
         output: PathBuf,
     },
     /// Compares before/after replay evidence and reports changed JSON paths.
-    CompareEvidence {
-        before: PathBuf,
-        after: PathBuf,
-    },
+    CompareEvidence { before: PathBuf, after: PathBuf },
 }
 
 #[derive(Debug, Default, Deserialize, Serialize)]
@@ -339,11 +332,7 @@ fn write_evidence(path: &Path, output: &Path) -> Result<()> {
     Ok(())
 }
 
-fn write_branch_evidence(
-    checkpoint_path: &Path,
-    branch_path: &Path,
-    output: &Path,
-) -> Result<()> {
+fn write_branch_evidence(checkpoint_path: &Path, branch_path: &Path, output: &Path) -> Result<()> {
     let checkpoint = load_checkpoint(checkpoint_path)?;
     let branch = load_branch(&checkpoint, branch_path)?;
     let evidence = branch.replay_evidence(apply_counter)?;

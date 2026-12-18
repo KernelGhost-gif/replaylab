@@ -249,7 +249,12 @@ impl ReplayLog {
         F: FnMut(&mut S, &Event) -> std::result::Result<(), E>,
         E: Display,
     {
-        capture_replay(ReplaySource::for_log(&self.events), &self.events, state, apply)
+        capture_replay(
+            ReplaySource::for_log(&self.events),
+            &self.events,
+            state,
+            apply,
+        )
     }
 
     fn apply_range<S, F, E>(

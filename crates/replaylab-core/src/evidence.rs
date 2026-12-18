@@ -86,8 +86,7 @@ impl ReplayEvidence {
         outcome: ReplayOutcome,
         final_state: &S,
     ) -> Result<Self> {
-        let final_state =
-            serde_json::to_value(final_state).map_err(ReplayError::Serialization)?;
+        let final_state = serde_json::to_value(final_state).map_err(ReplayError::Serialization)?;
         let final_state_hash = hash_json(&final_state)?;
         let mut evidence = Self {
             version: EVIDENCE_FORMAT_VERSION,
@@ -106,8 +105,7 @@ impl ReplayEvidence {
     pub fn from_reader<R: Read>(mut reader: R) -> Result<Self> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes)?;
-        let evidence: Self =
-            serde_json::from_slice(&bytes).map_err(ReplayError::Serialization)?;
+        let evidence: Self = serde_json::from_slice(&bytes).map_err(ReplayError::Serialization)?;
         evidence.verify()?;
         Ok(evidence)
     }
@@ -140,22 +138,29 @@ impl ReplayEvidence {
                 });
             }
         } else {
-            let first = self.source.first_sequence.ok_or(ReplayError::InvalidEvidence {
-                reason: "non-empty history must include a first sequence",
-            })?;
-            let last = self.source.last_sequence.ok_or(ReplayError::InvalidEvidence {
-                reason: "non-empty history must include a last sequence",
-            })?;
+            let first = self
+                .source
+                .first_sequence
+                .ok_or(ReplayError::InvalidEvidence {
+                    reason: "non-empty history must include a first sequence",
+                })?;
+            let last = self
+                .source
+                .last_sequence
+                .ok_or(ReplayError::InvalidEvidence {
+                    reason: "non-empty history must include a last sequence",
+                })?;
             let count = u64::try_from(self.source.event_count).map_err(|_| {
                 ReplayError::InvalidEvidence {
                     reason: "event count does not fit in the event sequence type",
                 }
             })?;
-            let expected_last = first
-                .checked_add(count - 1)
-                .ok_or(ReplayError::InvalidEvidence {
-                    reason: "event sequence range overflows",
-                })?;
+            let expected_last =
+                first
+                    .checked_add(count - 1)
+                    .ok_or(ReplayError::InvalidEvidence {
+                        reason: "event sequence range overflows",
+                    })?;
             if last != expected_last {
                 return Err(ReplayError::InvalidEvidence {
                     reason: "event range does not match event count",
@@ -185,21 +190,25 @@ impl ReplayEvidence {
             }
             ReplaySourceKind::Branch => {
                 let checkpoint_sequence =
-                    self.source.checkpoint_sequence.ok_or(ReplayError::InvalidEvidence {
-                        reason: "branch evidence must identify its checkpoint sequence",
-                    })?;
+                    self.source
+                        .checkpoint_sequence
+                        .ok_or(ReplayError::InvalidEvidence {
+                            reason: "branch evidence must identify its checkpoint sequence",
+                        })?;
                 let checkpoint_hash =
-                    self.source.checkpoint_hash.as_deref().ok_or(
-                        ReplayError::InvalidEvidence {
+                    self.source
+                        .checkpoint_hash
+                        .as_deref()
+                        .ok_or(ReplayError::InvalidEvidence {
                             reason: "branch evidence must identify its checkpoint hash",
-                        },
-                    )?;
+                        })?;
                 if self.source.event_count > 0 {
-                    let first = checkpoint_sequence.checked_add(1).ok_or(
-                        ReplayError::InvalidEvidence {
-                            reason: "branch checkpoint sequence is exhausted",
-                        },
-                    )?;
+                    let first =
+                        checkpoint_sequence
+                            .checked_add(1)
+                            .ok_or(ReplayError::InvalidEvidence {
+                                reason: "branch checkpoint sequence is exhausted",
+                            })?;
                     if self.source.first_sequence != Some(first) {
                         return Err(ReplayError::InvalidEvidence {
                             reason: "branch event range must start after its checkpoint",

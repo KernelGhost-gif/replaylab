@@ -15,9 +15,7 @@ mod recorder;
 
 pub use branch::ReplayBranch;
 pub use checkpoint::{CHECKPOINT_FORMAT_VERSION, Checkpoint};
-pub use diff::{
-    BranchComparison, BranchRelation, EventDivergence, EventField, EventSnapshot,
-};
+pub use diff::{BranchComparison, BranchRelation, EventDivergence, EventField, EventSnapshot};
 pub use error::{ReplayError, Result};
 pub use event::{Event, FORMAT_VERSION};
 pub use evidence::{

@@ -48,12 +48,7 @@ fn branch_with(divergent_amount: i64) -> ReplayBranch {
         .record(20, "command", vec![0], json!({"amount": 2}))
         .unwrap();
     recorder
-        .record(
-            30,
-            "command",
-            vec![1],
-            json!({"amount": divergent_amount}),
-        )
+        .record(30, "command", vec![1], json!({"amount": divergent_amount}))
         .unwrap();
     ReplayBranch::from_reader(checkpoint, Cursor::new(recorder.finish().unwrap())).unwrap()
 }
@@ -122,11 +117,9 @@ fn branch_graph_marks_unavailable_pre_checkpoint_events_as_external() {
     branch_recorder
         .record(3, "command", vec![0, 1], json!({"amount": 4}))
         .unwrap();
-    let branch = ReplayBranch::from_reader(
-        checkpoint,
-        Cursor::new(branch_recorder.finish().unwrap()),
-    )
-    .unwrap();
+    let branch =
+        ReplayBranch::from_reader(checkpoint, Cursor::new(branch_recorder.finish().unwrap()))
+            .unwrap();
 
     let graph = branch.causal_graph();
     let external = graph.node(0).unwrap();
@@ -195,7 +188,10 @@ fn branch_comparison_reports_branch_specific_causal_ancestors() {
             .unwrap();
     let divergence = left.compare(&right).unwrap().divergence.unwrap();
 
-    assert_eq!(divergence.changed_fields, vec![EventField::Parents, EventField::Payload]);
+    assert_eq!(
+        divergence.changed_fields,
+        vec![EventField::Parents, EventField::Payload]
+    );
     assert_eq!(divergence.shared_causal_ancestors, vec![0]);
     assert_eq!(divergence.shared_causal_frontier, vec![0]);
     assert_eq!(divergence.left_only_causal_ancestors, vec![1]);
@@ -216,9 +212,11 @@ fn branch_comparison_reports_each_semantic_field_change() {
         .record(21, "observation", Vec::new(), json!({"amount": 8}))
         .unwrap();
 
-    let left =
-        ReplayBranch::from_reader(checkpoint.clone(), Cursor::new(left_recorder.finish().unwrap()))
-            .unwrap();
+    let left = ReplayBranch::from_reader(
+        checkpoint.clone(),
+        Cursor::new(left_recorder.finish().unwrap()),
+    )
+    .unwrap();
     let right =
         ReplayBranch::from_reader(checkpoint, Cursor::new(right_recorder.finish().unwrap()))
             .unwrap();
@@ -322,8 +320,8 @@ fn evidence_verifier_rejects_modified_state() {
     let mut value = serde_json::to_value(&evidence).unwrap();
     value["final_state"]["value"] = json!(999);
 
-    let error = ReplayEvidence::from_reader(Cursor::new(serde_json::to_vec(&value).unwrap()))
-        .unwrap_err();
+    let error =
+        ReplayEvidence::from_reader(Cursor::new(serde_json::to_vec(&value).unwrap())).unwrap_err();
     assert!(matches!(error, ReplayError::EvidenceStateHashMismatch));
 }
 
@@ -335,8 +333,8 @@ fn evidence_verifier_rejects_inconsistent_source_ranges() {
     let mut value = serde_json::to_value(&evidence).unwrap();
     value["source"]["last_sequence"] = json!(10);
 
-    let error = ReplayEvidence::from_reader(Cursor::new(serde_json::to_vec(&value).unwrap()))
-        .unwrap_err();
+    let error =
+        ReplayEvidence::from_reader(Cursor::new(serde_json::to_vec(&value).unwrap())).unwrap_err();
     assert!(matches!(
         error,
         ReplayError::InvalidEvidence {
@@ -349,16 +347,22 @@ fn evidence_verifier_rejects_inconsistent_source_ranges() {
 fn evidence_changed_paths_escape_json_pointer_tokens() {
     let log = root_log();
     let before = log
-        .replay_evidence(json!({"a/b": 0, "x~y": {"flag": false}}), |state, _event| {
-            *state = json!({"a/b": 1, "x~y": {"flag": true}});
-            Ok::<(), String>(())
-        })
+        .replay_evidence(
+            json!({"a/b": 0, "x~y": {"flag": false}}),
+            |state, _event| {
+                *state = json!({"a/b": 1, "x~y": {"flag": true}});
+                Ok::<(), String>(())
+            },
+        )
         .unwrap();
     let after = log
-        .replay_evidence(json!({"a/b": 0, "x~y": {"flag": false}}), |state, _event| {
-            *state = json!({"a/b": 2, "x~y": {"flag": true}});
-            Ok::<(), String>(())
-        })
+        .replay_evidence(
+            json!({"a/b": 0, "x~y": {"flag": false}}),
+            |state, _event| {
+                *state = json!({"a/b": 2, "x~y": {"flag": true}});
+                Ok::<(), String>(())
+            },
+        )
         .unwrap();
 
     let diff = before.compare(&after).unwrap();
