@@ -2,7 +2,7 @@ use std::io::Write;
 
 use serde_json::Value;
 
-use crate::{Event, FORMAT_VERSION, ReplayError, Result};
+use crate::{Checkpoint, Event, FORMAT_VERSION, ReplayError, Result};
 
 /// Appends versioned events to a newline-delimited JSON writer.
 ///
@@ -26,6 +26,23 @@ impl<W: Write> Recorder<W> {
             previous_hash: None,
             poisoned: false,
         }
+    }
+
+    /// Continues recording from a verified checkpoint, creating a branch suffix.
+    pub fn from_checkpoint(writer: W, checkpoint: &Checkpoint) -> Result<Self> {
+        checkpoint.verify()?;
+        let next_sequence = checkpoint
+            .sequence()
+            .checked_add(1)
+            .ok_or(ReplayError::SequenceExhausted)?;
+
+        Ok(Self {
+            writer,
+            next_sequence: Some(next_sequence),
+            last_logical_time: Some(checkpoint.logical_time()),
+            previous_hash: Some(checkpoint.event_hash().to_owned()),
+            poisoned: false,
+        })
     }
 
     /// Validates and appends one event, returning the exact event written.
