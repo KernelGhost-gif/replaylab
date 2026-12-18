@@ -190,12 +190,12 @@ impl ReplayLog {
     {
         checkpoint.verify()?;
 
-        let event = self
-            .event_at(checkpoint.sequence())
-            .ok_or(ReplayError::CheckpointOutOfRange {
-                sequence: checkpoint.sequence(),
-                len: self.events.len(),
-            })?;
+        let event =
+            self.event_at(checkpoint.sequence())
+                .ok_or(ReplayError::CheckpointOutOfRange {
+                    sequence: checkpoint.sequence(),
+                    len: self.events.len(),
+                })?;
 
         if event.hash != checkpoint.event_hash() || event.logical_time != checkpoint.logical_time()
         {

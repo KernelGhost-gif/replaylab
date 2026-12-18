@@ -82,12 +82,8 @@ fn main() -> Result<()> {
             sequence,
             output,
         } => write_checkpoint(&path, sequence, &output),
-        Command::BranchDemo { checkpoint, output } => {
-            write_branch_demo(&checkpoint, &output)
-        }
-        Command::ReplayBranch { checkpoint, path } => {
-            replay_branch(&checkpoint, &path)
-        }
+        Command::BranchDemo { checkpoint, output } => write_branch_demo(&checkpoint, &output),
+        Command::ReplayBranch { checkpoint, path } => replay_branch(&checkpoint, &path),
     }
 }
 
@@ -122,13 +118,16 @@ fn load_log(path: &Path) -> Result<ReplayLog> {
 }
 
 fn load_checkpoint(path: &Path) -> Result<Checkpoint> {
-    let file = File::open(path)
-        .with_context(|| format!("cannot open checkpoint {}", path.display()))?;
+    let file =
+        File::open(path).with_context(|| format!("cannot open checkpoint {}", path.display()))?;
     Checkpoint::from_reader(BufReader::new(file))
         .with_context(|| format!("checkpoint {} failed validation", path.display()))
 }
 
-fn apply_counter(state: &mut Counter, event: &replaylab_core::Event) -> std::result::Result<(), String> {
+fn apply_counter(
+    state: &mut Counter,
+    event: &replaylab_core::Event,
+) -> std::result::Result<(), String> {
     if event.kind != "command" {
         return Ok(());
     }

@@ -96,8 +96,7 @@ impl Checkpoint {
             event_hash: &self.event_hash,
             state: &self.state,
         };
-        let encoded =
-            serde_json::to_vec(&material).map_err(ReplayError::Serialization)?;
+        let encoded = serde_json::to_vec(&material).map_err(ReplayError::Serialization)?;
         Ok(blake3::hash(&encoded).to_hex().to_string())
     }
 

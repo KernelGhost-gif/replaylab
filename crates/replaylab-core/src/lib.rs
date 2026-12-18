@@ -165,8 +165,7 @@ mod tests {
         recorder
             .record(10, "command", Vec::new(), json!({"amount": 99}))
             .unwrap();
-        let other_log =
-            ReplayLog::from_reader(Cursor::new(recorder.finish().unwrap())).unwrap();
+        let other_log = ReplayLog::from_reader(Cursor::new(recorder.finish().unwrap())).unwrap();
         let checkpoint = log.checkpoint(0, &3_i64).unwrap();
 
         let error = other_log
@@ -184,10 +183,8 @@ mod tests {
         let mut encoded = serde_json::to_value(&checkpoint).unwrap();
         encoded["state"] = json!(300);
 
-        let error = Checkpoint::from_reader(Cursor::new(
-            serde_json::to_vec(&encoded).unwrap(),
-        ))
-        .unwrap_err();
+        let error = Checkpoint::from_reader(Cursor::new(serde_json::to_vec(&encoded).unwrap()))
+            .unwrap_err();
         assert!(matches!(error, ReplayError::CheckpointHashMismatch));
     }
 
@@ -224,8 +221,7 @@ mod tests {
             .unwrap();
         let branch_bytes = recorder.finish().unwrap();
 
-        let branch =
-            ReplayBranch::from_reader(checkpoint, Cursor::new(branch_bytes)).unwrap();
+        let branch = ReplayBranch::from_reader(checkpoint, Cursor::new(branch_bytes)).unwrap();
         let final_state = branch.replay_with(apply_increment).unwrap();
 
         assert_eq!(branch.events()[0].sequence, 2);
