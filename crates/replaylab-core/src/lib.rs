@@ -1,20 +1,34 @@
 #![forbid(unsafe_code)]
 
-//! Core primitives for deterministic event recording and verified replay.
+//! Core primitives for deterministic event recording, verified replay,
+//! causal analysis, branch comparison, and replay evidence.
 
 mod branch;
 mod checkpoint;
+mod diff;
 mod error;
 mod event;
+mod evidence;
+mod graph;
 mod log;
 mod recorder;
 
 pub use branch::ReplayBranch;
 pub use checkpoint::{CHECKPOINT_FORMAT_VERSION, Checkpoint};
+pub use diff::{
+    BranchComparison, BranchRelation, EventDivergence, EventField, EventSnapshot,
+};
 pub use error::{ReplayError, Result};
 pub use event::{Event, FORMAT_VERSION};
+pub use evidence::{
+    EVIDENCE_FORMAT_VERSION, EvidenceComparison, ReplayEvidence, ReplayOutcome, ReplaySource,
+    ReplaySourceKind,
+};
+pub use graph::{CausalEdge, CausalGraph, CausalNode};
 pub use log::ReplayLog;
 pub use recorder::Recorder;
+
+pub(crate) use evidence::capture_replay;
 
 #[cfg(test)]
 mod tests {
@@ -267,3 +281,6 @@ mod tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod analysis_tests;

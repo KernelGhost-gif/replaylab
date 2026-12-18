@@ -1,9 +1,12 @@
 use std::fmt::Display;
 use std::io::{BufRead, Write};
 
-use serde::de::DeserializeOwned;
+use serde::{Serialize, de::DeserializeOwned};
 
-use crate::{Checkpoint, Event, ReplayError, ReplayLog, Result};
+use crate::{
+    CausalGraph, Checkpoint, Event, ReplayError, ReplayEvidence, ReplayLog, ReplaySource, Result,
+    capture_replay,
+};
 
 /// A replay branch is an event suffix anchored to a verified checkpoint.
 ///
@@ -84,6 +87,14 @@ impl ReplayBranch {
         self.events.is_empty()
     }
 
+    /// Builds a causal graph for the suffix and its checkpoint anchor.
+    ///
+    /// Parent references earlier than the checkpoint are represented as external
+    /// placeholders because the full root history is not stored in a branch file.
+    pub fn causal_graph(&self) -> CausalGraph {
+        CausalGraph::from_branch_events(&self.checkpoint, &self.events)
+    }
+
     /// Writes only the branch suffix as newline-delimited JSON.
     pub fn write_to<W: Write>(&self, mut writer: W) -> Result<()> {
         self.checkpoint.verify()?;
@@ -113,5 +124,22 @@ impl ReplayBranch {
         }
 
         Ok(state)
+    }
+
+    /// Replays this branch and captures its final or partial state as evidence.
+    pub fn replay_evidence<S, F, E>(&self, apply: F) -> Result<ReplayEvidence>
+    where
+        S: DeserializeOwned + Serialize,
+        F: FnMut(&mut S, &Event) -> std::result::Result<(), E>,
+        E: Display,
+    {
+        self.checkpoint.verify()?;
+        let state = self.checkpoint.state::<S>()?;
+        let source = ReplaySource::for_branch(
+            self.checkpoint.sequence(),
+            self.checkpoint.event_hash(),
+            &self.events,
+        );
+        capture_replay(source, &self.events, state, apply)
     }
 }

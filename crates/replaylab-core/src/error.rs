@@ -79,6 +79,25 @@ pub enum ReplayError {
 
     #[error("requested replay end {sequence} is outside this log, which has {len} event(s)")]
     ReplayEndOutOfRange { sequence: u64, len: usize },
+
+    #[error("causal graph does not contain event sequence {sequence}")]
+    UnknownCausalNode { sequence: u64 },
+
+    #[error("branches do not share the exact same checkpoint")]
+    BranchBaseMismatch,
+
+    #[error("unsupported replay evidence format version {actual}; expected {expected}")]
+    UnsupportedEvidenceVersion { actual: u16, expected: u16 },
+
+    #[error("replay evidence is invalid: {reason}")]
+    InvalidEvidence { reason: &'static str },
+
+    #[error("replay evidence final-state digest verification failed")]
+    EvidenceStateHashMismatch,
+
+    #[error("replay evidence integrity verification failed")]
+    EvidenceHashMismatch,
 }
+
 /// Result type used by the ReplayLab core.
 pub type Result<T> = std::result::Result<T, ReplayError>;

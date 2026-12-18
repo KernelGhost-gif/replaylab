@@ -39,6 +39,16 @@ struct HashMaterial<'a> {
     previous_hash: Option<&'a str>,
 }
 
+#[derive(Serialize)]
+struct SemanticMaterial<'a> {
+    version: u16,
+    sequence: u64,
+    logical_time: u64,
+    kind: &'a str,
+    parents: &'a [u64],
+    payload: &'a Value,
+}
+
 impl Event {
     pub(crate) fn validate_shape(&self) -> Result<()> {
         if self.version != FORMAT_VERSION {
@@ -94,6 +104,23 @@ impl Event {
             previous_hash: self.previous_hash.as_deref(),
         };
 
+        let encoded = serde_json::to_vec(&material).map_err(ReplayError::Serialization)?;
+        Ok(blake3::hash(&encoded).to_hex().to_string())
+    }
+
+    /// Computes a stable digest of semantic event content.
+    ///
+    /// Unlike the chain hash, this digest excludes previous_hash. It is suitable
+    /// for comparing event meaning across independently diverged histories.
+    pub fn semantic_hash(&self) -> Result<String> {
+        let material = SemanticMaterial {
+            version: self.version,
+            sequence: self.sequence,
+            logical_time: self.logical_time,
+            kind: &self.kind,
+            parents: &self.parents,
+            payload: &self.payload,
+        };
         let encoded = serde_json::to_vec(&material).map_err(ReplayError::Serialization)?;
         Ok(blake3::hash(&encoded).to_hex().to_string())
     }

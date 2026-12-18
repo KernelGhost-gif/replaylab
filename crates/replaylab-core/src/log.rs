@@ -3,7 +3,10 @@ use std::io::{BufRead, Write};
 
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::{Checkpoint, Event, ReplayError, Result};
+use crate::{
+    CausalGraph, Checkpoint, Event, ReplayError, ReplayEvidence, ReplaySource, Result,
+    capture_replay,
+};
 
 /// A fully validated event log.
 #[derive(Clone, Debug, PartialEq)]
@@ -124,6 +127,11 @@ impl ReplayLog {
         self.events.is_empty()
     }
 
+    /// Builds a causal dependency graph from verified event parent references.
+    pub fn causal_graph(&self) -> CausalGraph {
+        CausalGraph::from_log_events(&self.events)
+    }
+
     /// Serializes the validated log as newline-delimited JSON.
     pub fn write_to<W: Write>(&self, mut writer: W) -> Result<()> {
         for event in &self.events {
@@ -228,6 +236,20 @@ impl ReplayLog {
             .checked_add(1)
             .ok_or(ReplayError::SequenceExhausted)?;
         self.apply_range(start, end, checkpoint.state::<S>()?, apply)
+    }
+
+    /// Replays the complete log and produces a verifiable before/after evidence record.
+    ///
+    /// Application errors are captured in the evidence along with the partial state
+    /// at the failing event; malformed logs cannot reach this method because logs
+    /// are verified before construction.
+    pub fn replay_evidence<S, F, E>(&self, state: S, apply: F) -> Result<ReplayEvidence>
+    where
+        S: Serialize,
+        F: FnMut(&mut S, &Event) -> std::result::Result<(), E>,
+        E: Display,
+    {
+        capture_replay(ReplaySource::for_log(&self.events), &self.events, state, apply)
     }
 
     fn apply_range<S, F, E>(

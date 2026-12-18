@@ -33,12 +33,15 @@ jobs:
       - name: Run tests
         run: cargo test --workspace --all-targets
 
-      - name: Exercise CLI checkpoint and branch flow
+      - name: Exercise CLI checkpoint, graph, branch diff, and evidence flow
         shell: bash
         run: |
           demo="$RUNNER_TEMP/replaylab-demo.rpl"
           checkpoint="$RUNNER_TEMP/replaylab-checkpoint.json"
-          branch="$RUNNER_TEMP/replaylab-branch.rpl"
+          branch_a="$RUNNER_TEMP/replaylab-branch-a.rpl"
+          branch_b="$RUNNER_TEMP/replaylab-branch-b.rpl"
+          evidence_a="$RUNNER_TEMP/replaylab-before.json"
+          evidence_b="$RUNNER_TEMP/replaylab-after.json"
 
           cargo run --quiet -p replaylab-cli -- demo --output "$demo"
           verified="$(cargo run --quiet -p replaylab-cli -- verify "$demo")"
@@ -47,11 +50,27 @@ jobs:
           replayed="$(cargo run --quiet -p replaylab-cli -- replay "$demo")"
           test "$replayed" = "replayed 2 event(s); final counter value = 5"
 
-          cargo run --quiet -p replaylab-cli -- checkpoint "$demo" --sequence 0 --output "$checkpoint"
-          cargo run --quiet -p replaylab-cli -- branch-demo --checkpoint "$checkpoint" --output "$branch"
+          graph="$(cargo run --quiet -p replaylab-cli -- graph "$demo" --sequence 1)"
+          echo "$graph" | grep -q '"edge_count": 1'
+          echo "$graph" | grep -q '"ancestors": \['
 
-          branch_replayed="$(cargo run --quiet -p replaylab-cli -- replay-branch --checkpoint "$checkpoint" "$branch")"
-          test "$branch_replayed" = "replayed 1 branch event(s) from checkpoint 0; final counter value = 10"
+          cargo run --quiet -p replaylab-cli -- checkpoint "$demo" --sequence 0 --output "$checkpoint"
+          cargo run --quiet -p replaylab-cli -- branch-demo --checkpoint "$checkpoint" --amount 7 --output "$branch_a"
+          cargo run --quiet -p replaylab-cli -- branch-demo --checkpoint "$checkpoint" --amount 9 --output "$branch_b"
+
+          replayed_branch="$(cargo run --quiet -p replaylab-cli -- replay-branch --checkpoint "$checkpoint" "$branch_a")"
+          test "$replayed_branch" = "replayed 1 branch event(s) from checkpoint 0; final counter value = 10"
+
+          branch_diff="$(cargo run --quiet -p replaylab-cli -- diff-branches --checkpoint "$checkpoint" "$branch_a" "$branch_b")"
+          echo "$branch_diff" | grep -q '"relation": "diverged"'
+          echo "$branch_diff" | grep -q '"sequence": 1'
+          echo "$branch_diff" | grep -q '"shared_causal_frontier": \['
+
+          cargo run --quiet -p replaylab-cli -- branch-evidence --checkpoint "$checkpoint" "$branch_a" --output "$evidence_a"
+          cargo run --quiet -p replaylab-cli -- branch-evidence --checkpoint "$checkpoint" "$branch_b" --output "$evidence_b"
+          evidence_diff="$(cargo run --quiet -p replaylab-cli -- compare-evidence "$evidence_a" "$evidence_b")"
+          echo "$evidence_diff" | grep -q '"same_final_state": false'
+          echo "$evidence_diff" | grep -q '"/value"'
 
       - name: Build release binaries
         run: cargo build --workspace --release
