@@ -359,7 +359,7 @@ fn evidence_changed_paths_escape_json_pointer_tokens() {
         .replay_evidence(
             json!({"a/b": 0, "x~y": {"flag": false}}),
             |state, _event| {
-                *state = json!({"a/b": 2, "x~y": {"flag": true}});
+                *state = json!({"a/b": 2, "x~y": {"flag": false}});
                 Ok::<(), String>(())
             },
         )
