@@ -381,7 +381,7 @@ fn collect_json_differences(
     output: &mut Vec<String>,
     truncated: &mut bool,
 ) {
-    if before == after {
+    if before == after || *truncated {
         return;
     }
     if output.len() >= MAX_CHANGED_PATHS {
@@ -391,10 +391,15 @@ fn collect_json_differences(
 
     match (before, after) {
         (Value::Object(left), Value::Object(right)) => {
-            let keys: BTreeSet<&String> = left.keys().chain(right.keys()).collect();
+            // Own and sort the union of keys. This keeps traversal stable and
+            // avoids coupling the recursion to either map's key storage.
+            let mut keys: Vec<String> = left.keys().cloned().collect();
+            keys.extend(right.keys().filter(|key| !left.contains_key(*key)).cloned());
+            keys.sort_unstable();
+
             for key in keys {
-                let child_path = format!("{}/{}", path, escape_json_pointer(key));
-                match (left.get(key), right.get(key)) {
+                let child_path = format!("{}/{}", path, escape_json_pointer(&key));
+                match (left.get(&key), right.get(&key)) {
                     (Some(left_value), Some(right_value)) => collect_json_differences(
                         left_value,
                         right_value,
